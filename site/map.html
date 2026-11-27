@@ -1,0 +1,122 @@
+<!-- STRUCTURE: what is on the page-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Off-Street Parking across the City of Montreal</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- fonts: fraunces (headings) and instrument sans (body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">MONTREAL</p>
+        <h1>Parking to Green</h1>
+        <p class="lede">An interactive map of municipal off-street parking locations, ranked by heat exposure to support preliminary greening decisions.</p>
+        <a class="header-cta" href="#borough-search">Choose a borough <span aria-hidden="true">↓</span></a>
+      </div>
+      <div class="climate-dashboard" aria-label="Montreal 2030 Climate Plan context">
+        <p class="dashboard-title">MONTREAL 2030 CLIMATE PLAN</p>
+        <div class="dashboard-metrics">
+          <div class="dashboard-metric">
+            <strong>500,000</strong>
+            <span>new trees target</span>
+          </div>
+          <div class="dashboard-metric">
+            <strong>2030</strong>
+            <span>plan horizon</span>
+          </div>
+          <div class="dashboard-metric dashboard-strategy">
+            <strong>Asphalt parking lots → green space</strong>
+            <span>one greening strategy</span>
+          </div>
+        </div>
+      </div>
+    </header>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="map.html" aria-current="page">Explore map</a>
+      <a href="about.html">About</a>
+      <a href="data.html">Data</a>
+    </nav>
+    <div id="map"></div>
+    <main class="story">
+      <section class="explore-panel" aria-labelledby="explore-locations-title">
+        <h2 id="explore-locations-title">Explore locations</h2>
+        <p class="explore-note">Choose a borough to focus the map and shortlist. Click a P marker to view details and save a place.</p>
+        <form id="borough-search" class="explore-control">
+          <label for="borough-search-input">Search borough:</label>
+          <div class="borough-search-row">
+            <input id="borough-search-input" type="search" placeholder="Enter a borough name" />
+            <button type="submit">Search</button>
+          </div>
+          <div id="borough-suggestions" class="borough-suggestions" role="group" aria-label="Borough suggestions" hidden></div>
+        </form>
+
+        <div class="explore-control">
+          <label for="borough-filter">Show borough:</label>
+          <select id="borough-filter">
+            <option value="all">All Boroughs</option>
+            <option value="Le Plateau-Mont-Royal">Le Plateau-Mont-Royal</option>
+            <option value="Outremont">Outremont</option>
+            <option value="Ville-Marie">Ville-Marie</option>
+            <option value="Rosemont-La Petite-Patrie">Rosemont-La Petite-Patrie</option>
+            <option value="Ahuntsic-Cartierville">Ahuntsic-Cartierville</option>
+            <option value="Côte-des-Neiges-Notre-Dame-de-Grâce">Côte-des-Neiges-Notre-Dame-de-Grâce</option>
+            <option value="Verdun">Verdun</option>
+            <option value="Le Sud-Ouest">Le Sud-Ouest</option>
+          </select>
+        </div>
+
+        <p id="status">Loading priority-ranked parking locations...</p>
+      </section>
+
+      <details class="saved-places" id="saved-places">
+        <summary>My places <span id="saved-place-count">0</span></summary>
+        <ul id="saved-place-list" class="saved-place-list" aria-live="polite">
+          <li>No saved places yet.</li>
+        </ul>
+        <button type="button" id="download-saved-places" class="download-saved-places" disabled>
+          Download saved places (GeoJSON)
+        </button>
+      </details>
+
+      <section class="shortlist" aria-labelledby="shortlist-heading-text">
+        <h2 id="shortlist-title" aria-labelledby="shortlist-heading-text">
+          <span id="shortlist-heading-text">Highest-priority candidates to investigate</span>
+          <span class="priority-help">
+            <button type="button" class="priority-help-button" aria-label="How the priority score is calculated" aria-describedby="priority-score-tooltip">?</button>
+            <span id="priority-score-tooltip" class="priority-tooltip" role="tooltip">
+              <span class="priority-tooltip-title">How the score is calculated</span>
+              <span><strong>Heat (70%):</strong> each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span>
+              <span><strong>Size proxy (30%):</strong> the number of grouped parking points (<code>n_points</code>) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span>
+              <span><strong>Formula:</strong> (0.70 × heat percentile + 0.30 × size percentile) × 100.</span>
+              <span>Percentiles use ranks across the full dataset; ties share an average rank. The displayed rank is within the borough (1 = highest). The score is a relative screening aid, not a probability or a recommendation.</span>
+            </span>
+          </span>
+        </h2>
+        <p id="candidate-instructions" class="shortlist-note" hidden>
+          For this borough, the first lots listed have the highest priority. Click one to zoom to it on the map and open its popup.
+        </p>
+        <div id="priority-legend" class="priority-legend" aria-label="Priority score legend"></div>
+        <ol id="candidate-list" class="candidate-list" aria-live="polite">
+          <li>Loading candidates...</li>
+        </ol>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="remember.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
