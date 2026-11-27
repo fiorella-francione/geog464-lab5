@@ -164,6 +164,59 @@ Promise.all([
     console.warn('No valid priority_score values found in parking_priority.geojson.');
   }
 
+  function getGeometryBounds(geometry) {
+    const bounds = {
+      minLng: Infinity,
+      minLat: Infinity,
+      maxLng: -Infinity,
+      maxLat: -Infinity
+    };
+
+    function visitCoordinates(coordinates) {
+      if (typeof coordinates[0] === 'number') {
+        bounds.minLng = Math.min(bounds.minLng, coordinates[0]);
+        bounds.maxLng = Math.max(bounds.maxLng, coordinates[0]);
+        bounds.minLat = Math.min(bounds.minLat, coordinates[1]);
+        bounds.maxLat = Math.max(bounds.maxLat, coordinates[1]);
+        return;
+      }
+      coordinates.forEach(visitCoordinates);
+    }
+
+    visitCoordinates(geometry.coordinates);
+    return bounds;
+  }
+
+  function pointInRing(lng, lat, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const current = ring[i];
+      const previous = ring[j];
+      const crossesLatitude = (current[1] > lat) !== (previous[1] > lat);
+      if (crossesLatitude &&
+          lng < (previous[0] - current[0]) * (lat - current[1]) /
+            (previous[1] - current[1]) + current[0]) {
+        inside = !inside;
+      }
+    }
+    return inside;
+  }
+
+  function pointInGeometry(lng, lat, geometry) {
+    const polygons = geometry.type === 'Polygon'
+      ? [geometry.coordinates]
+      : geometry.coordinates;
+    return polygons.some(function (polygon) {
+      return pointInRing(lng, lat, polygon[0]) &&
+        !polygon.slice(1).some(function (hole) {
+          return pointInRing(lng, lat, hole);
+        });
+    });
+  }
+
+  const heatGridIndex = gridData.features.map(function (feature) {
+    return { feature: feature, bounds: getGeometryBounds(feature.geometry) };
+  });
   const gridLayer = L.geoJSON(gridData, {
     pane: 'gridPane',
     style: function (feature) {
@@ -179,13 +232,91 @@ Promise.all([
       const temperatureLabel = Number.isFinite(temperature)
         ? temperature.toFixed(1) + ' °C'
         : 'Not available';
+      const sourceCellLabel = feature.properties.source_cell_id === undefined
+        ? 'Grid cell: ' + feature.properties.cell_id + '<br>' +
+          'Parking points: ' + feature.properties.parking_points + '<br>'
+        : 'Refined cell from 1 km grid cell: ' + feature.properties.source_cell_id + '<br>';
       layer.bindPopup(
-        'Grid cell: ' + feature.properties.cell_id + '<br>' +
-        'Parking points: ' + feature.properties.parking_points + '<br>' +
+        sourceCellLabel +
         'Mean heat temperature: ' + temperatureLabel
       );
     }
   }).addTo(map);
+
+  let activeBorough = 'all';
+  let renderedBorough = 'all';
+  let renderedGridResolution = 0;
+  function refreshHeatGrid() {
+    const cellSizeMeters = activeBorough !== 'all' && map.getZoom() >= 13
+      ? 100 / Math.cos((map.getCenter().lat * Math.PI) / 180)
+      : 0;
+    if (renderedBorough === activeBorough && renderedGridResolution === cellSizeMeters) return;
+
+    if (cellSizeMeters === 0) {
+      gridLayer.clearLayers();
+      gridLayer.addData(gridData);
+    } else {
+      const bounds = parkingLayer.getBounds();
+      const southWest = map.options.crs.project(bounds.getSouthWest());
+      const northEast = map.options.crs.project(bounds.getNorthEast());
+      const columns = Math.ceil((northEast.x - southWest.x) / cellSizeMeters) + 2;
+      const rows = Math.ceil((northEast.y - southWest.y) / cellSizeMeters) + 2;
+      const startX = southWest.x - cellSizeMeters;
+      const startY = southWest.y - cellSizeMeters;
+      const features = [];
+
+      for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) {
+          const cellWest = startX + column * cellSizeMeters;
+          const cellEast = cellWest + cellSizeMeters;
+          const cellSouth = startY + row * cellSizeMeters;
+          const cellNorth = cellSouth + cellSizeMeters;
+          const center = map.options.crs.unproject(L.point(
+            (cellWest + cellEast) / 2,
+            (cellSouth + cellNorth) / 2
+          ));
+          const source = heatGridIndex.find(function (item) {
+            const box = item.bounds;
+            return center.lng >= box.minLng && center.lng <= box.maxLng &&
+              center.lat >= box.minLat && center.lat <= box.maxLat &&
+              pointInGeometry(center.lng, center.lat, item.feature.geometry);
+          });
+          if (!source) continue;
+
+          const cellCorners = [
+            [cellWest, cellSouth],
+            [cellEast, cellSouth],
+            [cellEast, cellNorth],
+            [cellWest, cellNorth],
+            [cellWest, cellSouth]
+          ].map(function (coordinates) {
+            const corner = map.options.crs.unproject(L.point(coordinates[0], coordinates[1]));
+            return [corner.lng, corner.lat];
+          });
+          features.push({
+            type: 'Feature',
+            properties: {
+              cell_id: row + '-' + column,
+              source_cell_id: source.feature.properties.cell_id,
+              mean_temp: source.feature.properties.mean_temp
+            },
+            geometry: {
+              type: 'Polygon',
+              coordinates: [cellCorners]
+            }
+          });
+        }
+      }
+
+      gridLayer.clearLayers();
+      gridLayer.addData({ type: 'FeatureCollection', features: features });
+    }
+
+    renderedBorough = activeBorough;
+    renderedGridResolution = cellSizeMeters;
+  }
+
+  map.on('zoomend', refreshHeatGrid);
 
   // A3 search and filter for boroughs
   const boroughFilter = document.getElementById('borough-filter');
@@ -230,7 +361,7 @@ Promise.all([
         'Average surface temperature: ' + temperatureLabel + '<br>' +
         'Priority score: ' + Number(p.priority_score).toFixed(1) + ' / 100<br>' +
         'Borough priority rank: ' + p.priority_rank + '<br>' +
-        'Hourly rate: ' + rateLabel + '<br>'
+        'Hourly rate: ' + rateLabel
       );
     }
   }).addTo(map);
@@ -329,6 +460,7 @@ Promise.all([
 
   function showFeatures(borough) {
     const selectedBorough = borough || boroughFilter.value;
+    activeBorough = selectedBorough;
     const filteredFeatures = selectedBorough === 'all'
       ? parkingData.features
       : parkingData.features.filter(function (feature) {
@@ -340,6 +472,7 @@ Promise.all([
       type: 'FeatureCollection',
       features: filteredFeatures
     });
+    refreshHeatGrid();
 
     const boroughLabel = selectedBorough === 'all' ? 'all boroughs' : selectedBorough;
     document.getElementById('status').textContent =
@@ -405,7 +538,13 @@ Promise.all([
     renderShortlist(boroughFilter.value);
   });
   showFeatures();
-  rememberMarks(map, parkingLayer, { idField: 'sNomRue', nameField: 'sNomRue' }); // remember.js line
+  rememberMarks(map, parkingLayer, {
+    idField: 'sNomRue',
+    nameField: 'sNomRue',
+    scoreField: 'priority_score',
+    heatField: 'ClassesNB_',
+    tempField: 'TempMoyVF'
+  }); // remember.js line
 
   const savedPlaceCount = document.getElementById('saved-place-count');
   const savedPlaceList = document.getElementById('saved-place-list');
@@ -434,6 +573,15 @@ Promise.all([
       return;
     }
 
+    const heading = document.createElement('li');
+    heading.className = 'saved-place-heading';
+    ['Place', 'Score', 'Heat class', 'Mean temp'].forEach(function (label) {
+      const column = document.createElement('span');
+      column.textContent = label;
+      heading.appendChild(column);
+    });
+    savedPlaceList.appendChild(heading);
+
     savedIds.forEach(function (id) {
       const feature = parkingData.features.find(function (candidate) {
         return String(candidate.properties.sNomRue) === String(id);
@@ -444,7 +592,20 @@ Promise.all([
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'saved-place-row';
-      button.textContent = feature.properties.sNomRue;
+
+      const place = document.createElement('span');
+      place.textContent = feature.properties.sNomRue || 'Address unavailable';
+      const score = document.createElement('span');
+      const scoreValue = parseNumber(feature.properties.priority_score);
+      score.textContent = Number.isFinite(scoreValue) ? scoreValue.toFixed(1) : '—';
+      const heatClass = document.createElement('span');
+      const heatValue = parseNumber(feature.properties.ClassesNB_);
+      heatClass.textContent = Number.isFinite(heatValue) ? String(feature.properties.ClassesNB_) : '—';
+      const meanTemp = document.createElement('span');
+      const tempValue = parseNumber(feature.properties.TempMoyVF);
+      meanTemp.textContent = Number.isFinite(tempValue) ? tempValue.toFixed(1) + ' °C' : '—';
+
+      button.append(place, score, heatClass, meanTemp);
       button.addEventListener('click', function () {
         selectBorough('all');
         parkingLayer.eachLayer(function (layer) {
