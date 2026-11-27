@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>About | Parking to Green</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page document-page">
+    <header class="page-header">
+      <p class="eyebrow">MONTREAL · PROJECT OVERVIEW</p>
+      <h1>About this project</h1>
+      <p class="lede">Parking to Green is an exploratory map to help identify municipal off-street parking locations that may warrant further investigation as potential green spaces.</p>
+    </header>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="map.html">Explore map</a>
+      <a href="about.html" aria-current="page">About</a>
+      <a href="data.html">Data</a>
+    </nav>
+    <main class="document-content">
+      <section>
+        <h2>Why it matters</h2>
+        <p>Asphalt parking lots soak up and hold heat, making nearby areas hotter. Montreal aims to plant and maintain <strong>500,000 new trees</strong>; turning some paved lots into green space could help combat the rising urban heat island effect.</p>
+      </section>
+      <section>
+        <h2>Methods</h2>
+        <p>Parking points within 30 metres are grouped using DBSCAN, separately by borough. Each resulting cluster is represented as a parking location on the map.</p>
+        <p>Priority scores combine the mean-temperature percentile (70%) and the percentile of the natural-log count of grouped parking points (30%). The count is only a proxy for lot size; it is not a measured area. Scores compare locations across the full dataset, while displayed ranks are within each borough.</p>
+      </section>
+        <section>
+            <h2>Limitations</h2>
+            <p>The parking lot dataset does not include all off-street parking locations in each borough under Montreal's municipal jurisdiction. It is important to understand that the absence of a location does not indicate that it is not a candidate for conversion.</p>
+            <p>The data also uses the number of parking points in clusters as a proxy for lot size, which may not accurately reflect the actual area available for green space conversion. Therefore, this tool is best used as a first step in deciding where to look first</p>
+      <section>
+        <h2>What I would do next</h2>
+        <p>I attempted to add a budget impact but chose to leave it out for this iteration. This tool is meant to to serve preliminary steps that show planners where to look first, not what conversion costs would be.</p>
+        <p>Cost also can't be estimated reliably here since lot size is measured by the number of parking points in clusters rather than actual area, and published conversion cots range widely (between $10-$50 per square foot) depending on site conditions, soil, and drainage.</p>
+        <p>A futrue iteration could measure real parking lot areas, then incorporate an accurate cost range for conversion.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
