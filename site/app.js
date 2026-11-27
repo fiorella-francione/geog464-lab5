@@ -323,7 +323,6 @@ Promise.all([
   const boroughSearch = document.getElementById('borough-search');
   const boroughSearchInput = document.getElementById('borough-search-input');
   const boroughSuggestions = document.getElementById('borough-suggestions');
-  const minimumHeatClass = document.getElementById('minimum-heat-class');
   const candidateList = document.getElementById('candidate-list');
   const boroughNames = Array.from(new Set(parkingData.features.map(function (feature) {
     return feature.properties.NOM;
@@ -388,14 +387,7 @@ Promise.all([
       return;
     }
 
-    const minimumClass = minimumHeatClass.value === 'all'
-      ? null
-      : Number(minimumHeatClass.value);
     const candidates = boroughFeatures
-      .filter(function (feature) {
-        return minimumClass === null ||
-          Number(feature.properties.ClassesNB_) >= minimumClass;
-      })
       .sort(function (a, b) {
         return Number(b.properties.priority_score) - Number(a.properties.priority_score);
       })
@@ -403,7 +395,7 @@ Promise.all([
 
     if (candidates.length === 0) {
       candidateList.appendChild(document.createElement('li'))
-        .textContent = 'No locations meet this minimum heat class in ' + borough + '.';
+        .textContent = 'No parking locations found in ' + borough + '.';
       return;
     }
 
@@ -534,16 +526,10 @@ Promise.all([
   boroughFilter.addEventListener('change', function () {
     selectBorough(boroughFilter.value);
   });
-  minimumHeatClass.addEventListener('change', function () {
-    renderShortlist(boroughFilter.value);
-  });
   showFeatures();
   rememberMarks(map, parkingLayer, {
     idField: 'sNomRue',
-    nameField: 'sNomRue',
-    scoreField: 'priority_score',
-    heatField: 'ClassesNB_',
-    tempField: 'TempMoyVF'
+    nameField: 'sNomRue'
   }); // remember.js line
 
   const savedPlaceCount = document.getElementById('saved-place-count');
