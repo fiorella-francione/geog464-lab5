@@ -15,8 +15,7 @@
     <header class="page-header">
       <p class="eyebrow">MONTREAL · PROJECT OVERVIEW</p>
       <h1>About this project</h1>
-      <p class="lede">Parking to Green is an exploratory map to help identify municipal off-street parking locations that may warrant further investigation as potential green spaces.</p>
-    </header>
+      </header>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="map.html">Explore map</a>
@@ -31,7 +30,7 @@
       <section>
         <h2>Methods</h2>
         <p>Parking points within 30 metres are grouped using DBSCAN, separately by borough. Each resulting cluster is represented as a parking location on the map.</p>
-        <p>Priority scores combine the mean-temperature percentile (70%) and the percentile of the natural-log count of grouped parking points (30%). The count is only a proxy for lot size; it is not a measured area. Scores compare locations across the full dataset, while displayed ranks are within each borough.</p>
+        <p>By default, priority scores combine the mean-temperature percentile (70%) and the percentile of the natural-log count of grouped parking points (30%). The map's slider lets users adjust these weights while keeping their total at 100%. The count is only a proxy for lot size; it is not a measured area. Scores compare locations across the full dataset, while displayed ranks are within each borough.</p>
       </section>
         <section>
             <h2>Limitations</h2>
