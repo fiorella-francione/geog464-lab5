@@ -144,6 +144,88 @@ Promise.all([
 ]).then(function (datasets) {
   const gridData = datasets[0];
   const parkingData = datasets[1];
+  const heatWeightSlider = document.getElementById('heat-weight-slider');
+  const heatWeightOutput = document.getElementById('heat-weight-output');
+  const sizeWeightOutput = document.getElementById('size-weight-output');
+  const tooltipHeatWeight = document.getElementById('tooltip-heat-weight');
+  const tooltipSizeWeight = document.getElementById('tooltip-size-weight');
+  const tooltipFormulaHeat = document.getElementById('tooltip-formula-heat');
+  const tooltipFormulaSize = document.getElementById('tooltip-formula-size');
+  if (!heatWeightSlider || !heatWeightOutput || !sizeWeightOutput ||
+      !tooltipHeatWeight || !tooltipSizeWeight ||
+      !tooltipFormulaHeat || !tooltipFormulaSize) {
+    throw new Error('Priority weighting controls are missing from map.html.');
+  }
+
+  function updateWeightReadouts(heatWeight) {
+    const sizeWeight = 100 - heatWeight;
+    heatWeightOutput.textContent = heatWeight + '%';
+    sizeWeightOutput.textContent = sizeWeight + '%';
+    tooltipHeatWeight.textContent = heatWeight + '%';
+    tooltipSizeWeight.textContent = sizeWeight + '%';
+    tooltipFormulaHeat.textContent = (heatWeight / 100).toFixed(2);
+    tooltipFormulaSize.textContent = (sizeWeight / 100).toFixed(2);
+  }
+
+  function updatePriorityScores() {
+    const heatWeight = Number(heatWeightSlider.value);
+    if (!Number.isInteger(heatWeight) || heatWeight < 0 || heatWeight > 100) {
+      throw new Error('Heat weighting must be a whole-number percentage from 0 to 100.');
+    }
+
+    const normalizedHeatWeight = heatWeight / 100;
+    const normalizedSizeWeight = (100 - heatWeight) / 100;
+    const featuresByBorough = new Map();
+    parkingData.features.forEach(function (feature) {
+      const properties = feature.properties;
+      const heatPercentile = parseNumber(properties.heat_pct);
+      const sizePercentile = parseNumber(properties.size_pct);
+      if (!properties.NOM || !Number.isFinite(heatPercentile) ||
+          !Number.isFinite(sizePercentile)) {
+        throw new Error('Every parking cluster must have borough, heat_pct, and size_pct values.');
+      }
+
+      properties.priority_score =
+        (normalizedHeatWeight * heatPercentile + normalizedSizeWeight * sizePercentile) * 100;
+      if (!Number.isFinite(properties.priority_score)) {
+        throw new Error('Could not calculate a finite priority score for every parking cluster.');
+      }
+
+      if (!featuresByBorough.has(properties.NOM)) {
+        featuresByBorough.set(properties.NOM, []);
+      }
+      featuresByBorough.get(properties.NOM).push(feature);
+    });
+
+    featuresByBorough.forEach(function (features) {
+      const rankedFeatures = features.slice().sort(function (a, b) {
+        return b.properties.priority_score - a.properties.priority_score;
+      });
+      let rank = 0;
+      let previousScore;
+      rankedFeatures.forEach(function (feature, index) {
+        const score = feature.properties.priority_score;
+        if (index === 0 || score !== previousScore) {
+          rank = index + 1;
+        }
+        feature.properties.priority_rank = rank;
+        previousScore = score;
+      });
+    });
+
+    const scores = parkingData.features.map(function (feature) {
+      return feature.properties.priority_score;
+    });
+    if (scores.length === 0) {
+      throw new Error('No parking locations are available to score.');
+    }
+    priorityMin = Math.min.apply(null, scores);
+    priorityMax = Math.max.apply(null, scores);
+    updateWeightReadouts(heatWeight);
+  }
+
+  updatePriorityScores();
+
   const gridTemperatures = gridData.features
     .map(function (feature) { return parseNumber(feature.properties.mean_temp); })
     .filter(Number.isFinite);
@@ -152,16 +234,6 @@ Promise.all([
     temperatureMax = Math.max.apply(null, gridTemperatures);
   } else {
     console.warn('No valid mean_temp values found in borough_heat_grid.geojson.');
-  }
-
-  const scores = parkingData.features
-    .map(function (feature) { return parseNumber(feature.properties.priority_score); })
-    .filter(Number.isFinite);
-  if (scores.length > 0) {
-    priorityMin = Math.min.apply(null, scores);
-    priorityMax = Math.max.apply(null, scores);
-  } else {
-    console.warn('No valid priority_score values found in parking_priority.geojson.');
   }
 
   function getGeometryBounds(geometry) {
@@ -331,17 +403,21 @@ Promise.all([
     return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   }
 
+  function createParkingIcon(feature) {
+    return L.divIcon({
+      className: 'parking-marker-icon',
+      html: '<span class="parking-symbol" style="background:' +
+        colourForPriority(feature.properties.priority_score) + '">P</span>',
+      iconSize: [12, 12],
+      iconAnchor: [12, 12]
+    });
+  }
+
   const parkingLayer = L.geoJSON(null, {
     pane: 'parkingPane',
     pointToLayer: function (feature, latlng) {
       return L.marker(latlng, {
-        icon: L.divIcon({
-          className: 'parking-marker-icon',
-          html: '<span class="parking-symbol" style="background:' +
-            colourForPriority(feature.properties.priority_score) + '">P</span>',
-          iconSize: [12, 12],
-          iconAnchor: [12, 12]
-        })
+        icon: createParkingIcon(feature)
       });
     },
     onEachFeature: function (feature, layer) {
@@ -354,14 +430,16 @@ Promise.all([
       const rateLabel = Number.isFinite(hourlyRate)
         ? '$' + (hourlyRate / 100).toFixed(2) + '/hour'
         : 'Rate unavailable';
-      layer.bindPopup(
-        '<strong>' + (p.sNomRue || 'Address unavailable') + '</strong><hr>' +
-        'Heat class: ' + p.ClassesNB_ + ' — ' + getHeatLabel(p.ClassQual) + '<br>' +
-        'Average surface temperature: ' + temperatureLabel + '<br>' +
-        'Priority score: ' + Number(p.priority_score).toFixed(1) + ' / 100<br>' +
-        'Borough priority rank: ' + p.priority_rank + '<br>' +
-        'Hourly rate: ' + rateLabel
-      );
+      layer.bindPopup(function () {
+        return '<strong>' + (p.sNomRue || 'Address unavailable') + '</strong><hr>' +
+          'Heat class: ' + p.ClassesNB_ + ' — ' + getHeatLabel(p.ClassQual) + '<br>' +
+          'Average surface temperature: ' + temperatureLabel + '<br>' +
+          'Priority score: <span class="popup-priority-score">' +
+          Number(p.priority_score).toFixed(1) + '</span> / 100<br>' +
+          'Borough priority rank: <span class="popup-priority-rank">' +
+          p.priority_rank + '</span><br>' +
+          'Hourly rate: ' + rateLabel;
+      });
     }
   }).addTo(map);
 
@@ -525,6 +603,22 @@ Promise.all([
 
   boroughFilter.addEventListener('change', function () {
     selectBorough(boroughFilter.value);
+  });
+  heatWeightSlider.addEventListener('input', function () {
+    updatePriorityScores();
+    addPriorityLegend();
+    parkingLayer.eachLayer(function (layer) {
+      layer.setIcon(createParkingIcon(layer.feature));
+      const popup = layer.getPopup();
+      const popupElement = popup && popup.getElement();
+      if (popupElement) {
+        const score = popupElement.querySelector('.popup-priority-score');
+        const rank = popupElement.querySelector('.popup-priority-rank');
+        if (score) score.textContent = Number(layer.feature.properties.priority_score).toFixed(1);
+        if (rank) rank.textContent = layer.feature.properties.priority_rank;
+      }
+    });
+    renderShortlist(boroughFilter.value);
   });
   showFeatures();
   rememberMarks(map, parkingLayer, {
