@@ -23,23 +23,15 @@
         <p class="lede">An interactive map of municipal off-street parking locations, ranked by heat exposure to support preliminary greening decisions.</p>
         <a class="header-cta" href="#borough-search">Choose a borough <span aria-hidden="true">↓</span></a>
       </div>
-      <div class="climate-dashboard" aria-label="Montreal 2030 Climate Plan context">
-        <p class="dashboard-title">MONTREAL 2030 CLIMATE PLAN</p>
-        <div class="dashboard-metrics">
-          <div class="dashboard-metric">
-            <strong>500,000</strong>
-            <span>new trees target</span>
-          </div>
-          <div class="dashboard-metric">
-            <strong>2030</strong>
-            <span>plan horizon</span>
-          </div>
-          <div class="dashboard-metric dashboard-strategy">
-            <strong>Asphalt parking lots → green space</strong>
-            <span>one greening strategy</span>
-          </div>
-        </div>
-      </div>
+      <details class="saved-places" id="saved-places">
+        <summary>My places <span id="saved-place-count">0</span></summary>
+        <ul id="saved-place-list" class="saved-place-list" aria-live="polite">
+          <li>No saved places yet.</li>
+        </ul>
+        <button type="button" id="download-saved-places" class="download-saved-places" disabled>
+          Download saved places (GeoJSON)
+        </button>
+      </details>
     </header>
     <nav class="site-nav" aria-label="Main navigation">
       <a href="index.html">Home</a>
@@ -79,16 +71,6 @@
         <p id="status">Loading priority-ranked parking locations...</p>
       </section>
 
-      <details class="saved-places" id="saved-places">
-        <summary>My places <span id="saved-place-count">0</span></summary>
-        <ul id="saved-place-list" class="saved-place-list" aria-live="polite">
-          <li>No saved places yet.</li>
-        </ul>
-        <button type="button" id="download-saved-places" class="download-saved-places" disabled>
-          Download saved places (GeoJSON)
-        </button>
-      </details>
-
       <section class="shortlist" aria-labelledby="shortlist-heading-text">
         <h2 id="shortlist-title" aria-labelledby="shortlist-heading-text">
           <span id="shortlist-heading-text">Highest-priority candidates to investigate</span>
@@ -96,13 +78,26 @@
             <button type="button" class="priority-help-button" aria-label="How the priority score is calculated" aria-describedby="priority-score-tooltip">?</button>
             <span id="priority-score-tooltip" class="priority-tooltip" role="tooltip">
               <span class="priority-tooltip-title">How the score is calculated</span>
-              <span><strong>Heat (70%):</strong> each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span>
-              <span><strong>Size proxy (30%):</strong> the number of grouped parking points (<code>n_points</code>) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span>
-              <span><strong>Formula:</strong> (0.70 × heat percentile + 0.30 × size percentile) × 100.</span>
+              <span><strong>Heat (<span id="tooltip-heat-weight">70%</span>):</strong> each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span>
+              <span><strong>Size proxy (<span id="tooltip-size-weight">30%</span>):</strong> the number of grouped parking points (<code>n_points</code>) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span>
+              <span><strong>Formula:</strong> (<span id="tooltip-formula-heat">0.70</span> × heat percentile + <span id="tooltip-formula-size">0.30</span> × size percentile) × 100.</span>
               <span>Percentiles use ranks across the full dataset; ties share an average rank. The displayed rank is within the borough (1 = highest). The score is a relative screening aid, not a probability or a recommendation.</span>
             </span>
           </span>
         </h2>
+        <div class="weight-control" role="group" aria-labelledby="weight-control-title">
+          <h3 id="weight-control-title">Adjust priority weighting</h3>
+          <label class="weight-slider-label" for="heat-weight-slider">
+            <span>Heat percentile</span>
+            <output id="heat-weight-output" for="heat-weight-slider" aria-live="polite">70%</output>
+          </label>
+          <input id="heat-weight-slider" type="range" min="0" max="100" step="1" value="70" aria-describedby="weight-guidance" />
+          <div class="weight-size-value">
+            <span>Size percentile</span>
+            <output id="size-weight-output" aria-live="polite">30%</output>
+          </div>
+          <p id="weight-guidance" class="weight-guidance">Recommended: 70% heat / 30% size. Adjusting heat automatically updates size so weights always total 100%.</p>
+        </div>
         <p id="candidate-instructions" class="shortlist-note" hidden>
           For this borough, the first lots listed have the highest priority. Click one to zoom to it on the map and open its popup.
         </p>
