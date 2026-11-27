@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Data | Parking to Green</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page document-page">
+    <header class="page-header">
+      <p class="eyebrow">MONTREAL · SOURCES &amp; METHODS</p>
+      <h1>Data and methods</h1>
+      <p class="lede">The map brings together municipal parking locations, satellite-derived heat information, and borough boundaries to support an initial comparison of potential sites.</p>
+    </header>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="map.html">Explore map</a>
+      <a href="about.html">About</a>
+      <a href="data.html" aria-current="page">Data</a>
+    </nav>
+    <main class="document-content">
+      <section class="data-record">
+        <h2>Municipal parking locations</h2>
+        <p><a href="https://donnees.montreal.ca/dataset/stationnements-municipaux-tarifes-sur-rue-et-hors-rue">Stationnements municipaux tarifés, sur rue et hors rue</a> — Agence de mobilité durable. Licensed under Creative Commons CC BY 4.0; accessed September 25, 2026.</p>
+        <p>The source contained 19,641 records. The project retained 1,678 off-street parking records for the analysis.</p>
+      </section>
+      <section class="data-record">
+        <h2>Urban heat information</h2>
+        <p><a href="https://www.donneesquebec.ca/recherche/dataset/vmtl-ilots-de-chaleur">Îlots de chaleur 2025 (images satellite)</a> — Ville de Montréal. Attribution CC BY 4.0; accessed October 23, 2026.</p>
+        <p>Surface-temperature information from August 21, 2025 is used to characterize the heat exposure at each mapped parking cluster.</p>
+      </section>
+      <section class="data-record">
+        <h2>Borough boundaries</h2>
+        <p><a href="https://open.canada.ca/data/en/dataset/9797a946-9da8-41ec-8815-f6b276dec7e9/resource/d04b3f8a-2bc4-48ad-95a7-1494d80e16c5">Administrative boundaries of the agglomeration of Montreal (NAD83/MTM zone 8)</a> — Government and Municipalities of Québec. Creative Commons CC BY 4.0; accessed October 8, 2026.</p>
+        <p>The project uses the borough name and geometry fields to assign parking locations to boroughs.</p>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
