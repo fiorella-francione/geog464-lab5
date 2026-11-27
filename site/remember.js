@@ -65,7 +65,13 @@ function rememberView(map) {
 
 // ---------- 2. Favourites or progress ----------
 function rememberMarks(map, layer, options) {
-  const o = Object.assign({ idField: "name", nameField: null, mode: "favourites", title: null, position: "topright" }, options || {});
+  const o = Object.assign({
+    idField: "name",
+    nameField: null,
+    mode: "favourites",
+    title: null,
+    position: "topright"
+  }, options || {});
   const progress = o.mode === "progress";
   const nameField = o.nameField || o.idField;
   const key = geog464StorageKey(progress ? "progress" : "favourites");
@@ -110,10 +116,11 @@ function rememberMarks(map, layer, options) {
     status.textContent = progress ? (marked.length + " of " + total + " visited")
                                   : (marked.length ? marked.length + " saved" : "Open a place and press Save to add it here");
     const ul = document.createElement("ul");
-    ul.style.cssText = "margin:0;padding-left:18px";
+    ul.style.cssText = "margin:0;padding:0;list-style:none";
     for (const id of marked) {
       if (!byId[id]) continue;   // a feature that is no longer in your data
       const li = document.createElement("li");
+      li.style.marginTop = "4px";
       const a = document.createElement("a");
       a.href = "#"; a.textContent = label(id);                 // shown as text, never as code
       a.addEventListener("click", (ev) => {
@@ -123,7 +130,8 @@ function rememberMarks(map, layer, options) {
         map.setView(ll, Math.max(map.getZoom(), 15));
         if (f.openPopup) f.openPopup();
       });
-      li.append(a); ul.append(li);
+      li.append(a);
+      ul.append(li);
     }
     panel.append(h, status, ul);
   }
