@@ -79,9 +79,9 @@
             <span id="priority-score-tooltip" class="priority-tooltip" role="tooltip">
               <span class="priority-tooltip-title">How the score is calculated</span>
               <span><strong><span id="tooltip-heat-heading">Heat</span> (<span id="tooltip-heat-weight">70%</span>):</strong> <span id="tooltip-heat-description">each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span></span>
-              <span><strong><span id="tooltip-size-heading">Size proxy</span> (<span id="tooltip-size-weight">30%</span>):</strong> <span id="tooltip-size-description">the number of grouped parking points (</span><code>n_points</code><span id="tooltip-size-suffix">) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span></span>
+              <span><strong><span id="tooltip-size-heading">Size proxy</span> (<span id="tooltip-size-weight">30%</span>):</strong> <span id="tooltip-size-description">the number of grouped parking points is natural-log-transformed, then ranked as a percentile. This is a proxy for lot size based on the number of parking points in clusters.</span></span>
               <span><strong><span id="tooltip-formula-heading">Formula:</span></strong> (<span id="tooltip-formula-heat">0.70</span> × <span id="tooltip-formula-heat-label">heat percentile</span> + <span id="tooltip-formula-size">0.30</span> × <span id="tooltip-formula-size-label">size percentile</span>) × 100.</span>
-              <span>Percentiles use ranks across the full dataset; ties share an average rank. The displayed rank is within the borough (1 = highest). The score is a relative screening aid, not a probability or a recommendation.</span>
+              <span>The displayed rank is within the borough (1 = highest). The score is a relative screening aid, not a probability or a recommendation.</span>
             </span>
           </span>
         </h2>
