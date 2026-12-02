@@ -16,7 +16,8 @@
 </head>
 <body>
   <div class="page">
-    <nav class="site-nav" aria-label="Main navigation">
+    <button type="button" class="language-toggle" id="language-toggle" aria-label="Switch language" title="Switch language">FR | EN</button>
+    <nav class="site-nav site-nav--scroll-blur" aria-label="Main navigation">
       <a href="index.html">Home</a>
       <a href="map.html" aria-current="page">Explore map</a>
       <a href="about.html">About</a>
@@ -77,9 +78,9 @@
             <button type="button" class="priority-help-button" aria-label="How the priority score is calculated" aria-describedby="priority-score-tooltip">?</button>
             <span id="priority-score-tooltip" class="priority-tooltip" role="tooltip">
               <span class="priority-tooltip-title">How the score is calculated</span>
-              <span><strong>Heat (<span id="tooltip-heat-weight">70%</span>):</strong> each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span>
-              <span><strong>Size proxy (<span id="tooltip-size-weight">30%</span>):</strong> the number of grouped parking points (<code>n_points</code>) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span>
-              <span><strong>Formula:</strong> (<span id="tooltip-formula-heat">0.70</span> × heat percentile + <span id="tooltip-formula-size">0.30</span> × size percentile) × 100.</span>
+              <span><strong><span id="tooltip-heat-heading">Heat</span> (<span id="tooltip-heat-weight">70%</span>):</strong> <span id="tooltip-heat-description">each cluster's mean surface temperature is ranked as a percentile across all parking clusters. The temperature is from the heat polygon containing that location, based on satellite data from August 21, 2025.</span></span>
+              <span><strong><span id="tooltip-size-heading">Size proxy</span> (<span id="tooltip-size-weight">30%</span>):</strong> <span id="tooltip-size-description">the number of grouped parking points (</span><code>n_points</code><span id="tooltip-size-suffix">) is natural-log-transformed, then ranked as a percentile across all clusters. This is a proxy for lot size based on the number of parking points in clusters.</span></span>
+              <span><strong><span id="tooltip-formula-heading">Formula:</span></strong> (<span id="tooltip-formula-heat">0.70</span> × <span id="tooltip-formula-heat-label">heat percentile</span> + <span id="tooltip-formula-size">0.30</span> × <span id="tooltip-formula-size-label">size percentile</span>) × 100.</span>
               <span>Percentiles use ranks across the full dataset; ties share an average rank. The displayed rank is within the borough (1 = highest). The score is a relative screening aid, not a probability or a recommendation.</span>
             </span>
           </span>
@@ -115,6 +116,7 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="i18n.js"></script>
   <script src="remember.js"></script>
   <script src="app.js"></script>
 </body>
