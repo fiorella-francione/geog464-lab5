@@ -21,6 +21,7 @@
         mode        "favourites" (default) or "progress"
         title       the panel's title (default "My places", or "Progress" in progress mode)
         position    where the panel sits (default "topright")
+        showPanel   whether to show the map panel (default true)
 */
 
 function geog464StorageKey(kind) {
@@ -70,7 +71,8 @@ function rememberMarks(map, layer, options) {
     nameField: null,
     mode: "favourites",
     title: null,
-    position: "topright"
+    position: "topright",
+    showPanel: true
   }, options || {});
   const progress = o.mode === "progress";
   const nameField = o.nameField || o.idField;
@@ -98,7 +100,7 @@ function rememberMarks(map, layer, options) {
       return box;
     }
   });
-  const panel = new Panel({ position: o.position }).addTo(map).getContainer();
+  const panel = o.showPanel ? new Panel({ position: o.position }).addTo(map).getContainer() : null;
 
   function label(id) {
     const f = byId[id];
@@ -107,6 +109,7 @@ function rememberMarks(map, layer, options) {
   }
 
   function drawPanel() {
+    if (!panel) return;
     panel.textContent = "";
     const h = document.createElement("strong");
     h.textContent = o.title || (progress ? "Progress" : "My places");
@@ -144,7 +147,10 @@ function rememberMarks(map, layer, options) {
     drawPanel();
   }
 
-  function alertBox(text) { panel.querySelector('[role="status"]').textContent = text; }
+  function alertBox(text) {
+    if (panel) panel.querySelector('[role="status"]').textContent = text;
+    else window.alert(text);
+  }
 
   // Add a button to each popup when it opens, so your own popup content stays as it is.
   layer.on("popupopen", (e) => {
