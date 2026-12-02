@@ -21,17 +21,41 @@
     <header class="landing-hero">
       <div class="landing-hero-card">
         <p class="eyebrow">MONTREAL</p>
-        <h1>Parking to Green</h1>
-        <p class="landing-subtitle"><span>Municipal Parking Greening Priorities</span></p>
+        <h1><span>Parking to</span><em>Green</em></h1>
+        <p class="landing-subtitle">See which Montréal parking lots to look at first for greening, ranked by heat and size.</p>
         <a class="header-cta" href="map.html">Explore the map <span aria-hidden="true">→</span></a>
       </div>
     </header>
     <main class="landing-content">
-      <p class="lede">This map is designed for borough planners and environmental advisors as a first step in reviewing candidate sites. It covers the Montreal boroughs represented in the municipal parking data.</p>
-      <section class="aside landing-how-to">
-        <h2>How to use the map</h2>
-        <p>Search for or select a borough to focus the map and its ranked shortlist. Toggle the heat grid and parking-location layers as needed, then select a parking marker or ranked candidate to see its details and location.</p>
-        <p>You can save locations to “My places” for later review and download your saved shortlist as GeoJSON.</p>
+      <section class="landing-overview" aria-label="Priorities and data coverage">
+        <p class="lede">Adjust how much heat versus lot size matters to match your priorities.</p>
+        <p class="landing-coverage">The municipal parking data covers eight Montréal boroughs: Ahuntsic-Cartierville, Côte-des-Neiges-Notre-Dame-de-Grâce, Le Plateau-Mont-Royal, Le Sud-Ouest, Outremont, Rosemont-La Petite-Patrie, Verdun, and Ville-Marie.</p>
+      </section>
+      <section class="aside landing-how-to" aria-labelledby="landing-how-to-title">
+        <h2 id="landing-how-to-title">How to use the map</h2>
+        <ol class="landing-steps">
+          <li>
+            <span class="landing-step-number" aria-hidden="true">01</span>
+            <div>
+              <strong>Pick a borough.</strong>
+              <p>Search for a borough or choose one from the list.</p>
+            </div>
+          </li>
+          <li>
+            <span class="landing-step-number" aria-hidden="true">02</span>
+            <div>
+              <strong>Review the ranked lots.</strong>
+              <p>Compare candidates and select a lot to see its details.</p>
+            </div>
+          </li>
+          <li>
+            <span class="landing-step-number" aria-hidden="true">03</span>
+            <div>
+              <strong>Save and download your shortlist.</strong>
+              <p>Save locations from their map popups, then download your saved places as GeoJSON.</p>
+            </div>
+          </li>
+        </ol>
       </section>
     </main>
   </div>
