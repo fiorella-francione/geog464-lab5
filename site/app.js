@@ -1,7 +1,9 @@
-// BEHAVIOUR: what happens on the page when someone clicks. Runs top to bottom when the page loads.
+// BEHAVIOR: Build the map, load its data, and update its controls and ranked locations.
 
+const text = window.siteText || function (value) { return value; };
 const map = L.map('map', { preferCanvas: true }).setView([45.5017, -73.5673], 12);
 
+// Add the street basemap and set the drawing order for heat cells and parking markers.
 const streets = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19,
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -30,8 +32,9 @@ const heatClasses = {
   }
 };
 
+// Turn French heat classes from the source data into readable map labels.
 function getHeatLabel(classQual) {
-  return heatClasses[classQual] ? heatClasses[classQual].label : 'Unknown';
+  return heatClasses[classQual] ? text(heatClasses[classQual].label) : text('Unknown');
 }
 
 const priorityColors = ['#398b98', '#e6a14a', '#8fbe7f', '#d97870', '#9272b1'];
@@ -41,10 +44,20 @@ const temperatureColors = ['#4b5c9b', '#a7a8cd', '#f1d9ae', '#dc8769', '#b95d5a'
 let temperatureMin;
 let temperatureMax;
 
+// Format data values for labels in popups and the shortlist.
 function parseNumber(value) {
   return value === null || value === undefined || value === '' ? NaN : Number(value);
 }
 
+function formatHourlyRate(cents) {
+  const amount = (cents / 100).toFixed(2);
+  if (window.siteLanguage && window.siteLanguage() === 'fr') {
+    return amount.replace('.', ',') + ' $/h';
+  }
+  return '$' + amount + '/hour';
+}
+
+// Choose marker and grid colors based on each score or temperature.
 function colourForPriority(value) {
   const score = parseNumber(value);
   if (!Number.isFinite(score) || priorityMin === undefined || priorityMax === undefined) {
@@ -75,15 +88,16 @@ function colourForTemperature(value) {
   return temperatureColors[Math.max(0, classIndex)];
 }
 
+// Draw the priority-score legend
 function addPriorityLegend() {
   const div = document.getElementById('priority-legend');
   let items;
 
   if (priorityMin === undefined || priorityMax === undefined) {
-    items = '<div>No priority scores</div>';
+    items = '<div>' + text('No priority scores') + '</div>';
   } else if (priorityMin === priorityMax) {
     items = '<div><span style="background:' + priorityColors[0] + '"></span>' +
-      'All locations have the same score</div>';
+      text('All locations have the same score') + '</div>';
   } else {
     const interval = (priorityMax - priorityMin) / priorityColors.length;
     items = priorityColors.map(function (color, index) {
@@ -96,10 +110,11 @@ function addPriorityLegend() {
     }).join('');
   }
 
-  div.innerHTML = '<strong>Priority score (0–100)</strong><br>' +
-    '<small>Higher score = higher priority</small>' + items;
+  div.innerHTML = '<strong>' + text('Priority score (0–100)') + '</strong><br>' +
+    '<small>' + text('Higher score = higher priority') + '</small>' + items;
 }
 
+// Show the heat-grid temperature legend on the map.
 function addTemperatureLegend() {
   const legend = L.control({ position: 'bottomright' });
   legend.onAdd = function () {
@@ -107,7 +122,7 @@ function addTemperatureLegend() {
     let items;
 
     if (temperatureMin === undefined || temperatureMax === undefined) {
-      items = '<div>No grid temperature data</div>';
+      items = '<div>' + text('No grid temperature data') + '</div>';
     } else if (temperatureMin === temperatureMax) {
       items = '<div><span style="background:' + temperatureColors[2] + '"></span>' +
         temperatureMin.toFixed(1) + ' °C</div>';
@@ -123,7 +138,7 @@ function addTemperatureLegend() {
       }).join('');
     }
 
-    div.innerHTML = '<strong>Mean heat temperature</strong><br>' + items;
+    div.innerHTML = '<strong>' + text('Mean heat temperature') + '</strong><br>' + items;
     return div;
   };
   legend.addTo(map);
@@ -132,6 +147,7 @@ function addTemperatureLegend() {
 const gridFile = '../data/borough_heat_grid.geojson';
 const parkingFile = '../data/parking_priority.geojson';
 
+// Load both GeoJSON files before building the map layers and controls.
 Promise.all([
   fetch(gridFile).then(function (response) {
     if (!response.ok) { throw new Error('HTTP ' + response.status + ' loading borough_heat_grid.geojson'); }
@@ -157,6 +173,7 @@ Promise.all([
     throw new Error('Priority weighting controls are missing from map.html.');
   }
 
+  // Keep the slider, percentage labels, and score-formula tooltip in sync.
   function updateWeightReadouts(heatWeight) {
     const sizeWeight = 100 - heatWeight;
     heatWeightOutput.textContent = heatWeight + '%';
@@ -167,6 +184,7 @@ Promise.all([
     tooltipFormulaSize.textContent = (sizeWeight / 100).toFixed(2);
   }
 
+  // Recalculate weighted scores and rank parking locations within each borough.
   function updatePriorityScores() {
     const heatWeight = Number(heatWeightSlider.value);
     if (!Number.isInteger(heatWeight) || heatWeight < 0 || heatWeight > 100) {
@@ -226,6 +244,7 @@ Promise.all([
 
   updatePriorityScores();
 
+  // Find the temperature range used to color the heat grid.
   const gridTemperatures = gridData.features
     .map(function (feature) { return parseNumber(feature.properties.mean_temp); })
     .filter(Number.isFinite);
@@ -236,6 +255,7 @@ Promise.all([
     console.warn('No valid mean_temp values found in borough_heat_grid.geojson.');
   }
 
+  // Check grid geometry so each refined cell can inherit data from its source cell.
   function getGeometryBounds(geometry) {
     const bounds = {
       minLng: Infinity,
@@ -289,6 +309,7 @@ Promise.all([
   const heatGridIndex = gridData.features.map(function (feature) {
     return { feature: feature, bounds: getGeometryBounds(feature.geometry) };
   });
+  // Draw colored heat cells with a popup showing the cell's temperature and details.
   const gridLayer = L.geoJSON(gridData, {
     pane: 'gridPane',
     style: function (feature) {
@@ -303,21 +324,21 @@ Promise.all([
       const temperature = parseNumber(feature.properties.mean_temp);
       const temperatureLabel = Number.isFinite(temperature)
         ? temperature.toFixed(1) + ' °C'
-        : 'Not available';
-      const sourceCellLabel = feature.properties.source_cell_id === undefined
-        ? 'Grid cell: ' + feature.properties.cell_id + '<br>' +
-          'Parking points: ' + feature.properties.parking_points + '<br>'
-        : 'Refined cell from 1 km grid cell: ' + feature.properties.source_cell_id + '<br>';
-      layer.bindPopup(
-        sourceCellLabel +
-        'Mean heat temperature: ' + temperatureLabel
-      );
+        : text('Not available');
+      layer.bindPopup(function () {
+        const sourceCellLabel = feature.properties.source_cell_id === undefined
+          ? text('Grid cell: ') + feature.properties.cell_id + '<br>' +
+            text('Parking points: ') + feature.properties.parking_points + '<br>'
+          : text('Refined cell from 1 km grid cell: ') + feature.properties.source_cell_id + '<br>';
+        return sourceCellLabel + text('Mean heat temperature: ') + temperatureLabel;
+      });
     }
   }).addTo(map);
 
   let activeBorough = 'all';
   let renderedBorough = 'all';
   let renderedGridResolution = 0;
+  // Refine the heat grid for a selected borough when the map is zoomed in.
   function refreshHeatGrid() {
     const cellSizeMeters = activeBorough !== 'all' && map.getZoom() >= 13
       ? 100 / Math.cos((map.getCenter().lat * Math.PI) / 180)
@@ -390,7 +411,7 @@ Promise.all([
 
   map.on('zoomend', refreshHeatGrid);
 
-  // A3 search and filter for boroughs
+  // Set up borough search and filtering for the map and ranked shortlist.
   const boroughFilter = document.getElementById('borough-filter');
   const boroughSearch = document.getElementById('borough-search');
   const boroughSearchInput = document.getElementById('borough-search-input');
@@ -413,6 +434,7 @@ Promise.all([
     });
   }
 
+  // Add color-coded parking markers with detail popups for each location.
   const parkingLayer = L.geoJSON(null, {
     pane: 'parkingPane',
     pointToLayer: function (feature, latlng) {
@@ -425,31 +447,32 @@ Promise.all([
       const temperature = parseNumber(p.TempMoyVF);
       const temperatureLabel = Number.isFinite(temperature)
         ? temperature.toFixed(1) + ' °C'
-        : 'Not available';
+        : text('Not available');
       const hourlyRate = parseNumber(p.nTarifHoraire);
       const rateLabel = Number.isFinite(hourlyRate)
-        ? '$' + (hourlyRate / 100).toFixed(2) + '/hour'
-        : 'Rate unavailable';
+        ? formatHourlyRate(hourlyRate)
+        : text('Rate unavailable');
       layer.bindPopup(function () {
-        return '<strong>' + (p.sNomRue || 'Address unavailable') + '</strong><hr>' +
-          'Heat class: ' + p.ClassesNB_ + ' — ' + getHeatLabel(p.ClassQual) + '<br>' +
-          'Average surface temperature: ' + temperatureLabel + '<br>' +
-          'Priority score: <span class="popup-priority-score">' +
+        return '<strong>' + (p.sNomRue || text('Address unavailable')) + '</strong><hr>' +
+          text('Heat class: ') + p.ClassesNB_ + ' — ' + getHeatLabel(p.ClassQual) + '<br>' +
+          text('Average surface temperature: ') + temperatureLabel + '<br>' +
+          text('Priority score: ') + '<span class="popup-priority-score">' +
           Number(p.priority_score).toFixed(1) + '</span> / 100<br>' +
-          'Borough priority rank: <span class="popup-priority-rank">' +
+          text('Borough priority rank: ') + '<span class="popup-priority-rank">' +
           p.priority_rank + '</span><br>' +
-          'Hourly rate: ' + rateLabel;
+          text('Hourly rate: ') + rateLabel;
       });
     }
   }).addTo(map);
 
+  // Display the ten highest-priority locations for the selected borough.
   function renderShortlist(borough) {
     candidateList.replaceChildren();
     document.getElementById('candidate-instructions').hidden = borough === 'all';
 
     if (borough === 'all') {
       candidateList.appendChild(document.createElement('li'))
-        .textContent = 'Choose a borough to see its highest-priority candidates.';
+        .textContent = text('Choose a borough to see its highest-priority candidates.');
       return;
     }
 
@@ -461,7 +484,7 @@ Promise.all([
         !Number.isFinite(parseNumber(feature.properties.n_points));
     })) {
       candidateList.appendChild(document.createElement('li'))
-        .textContent = 'Priority data is missing. Rebuild the parking priority GeoJSON.';
+        .textContent = text('Priority data is missing. Rebuild the parking priority GeoJSON.');
       return;
     }
 
@@ -473,7 +496,7 @@ Promise.all([
 
     if (candidates.length === 0) {
       candidateList.appendChild(document.createElement('li'))
-        .textContent = 'No parking locations found in ' + borough + '.';
+        .textContent = text('No parking locations found in ') + borough + '.';
       return;
     }
 
@@ -482,30 +505,30 @@ Promise.all([
       const temperature = Number(properties.TempMoyVF);
       const hourlyRate = parseNumber(properties.nTarifHoraire);
       const rateLabel = Number.isFinite(hourlyRate)
-        ? '$' + (hourlyRate / 100).toFixed(2) + '/hour'
-        : 'Rate unavailable';
+        ? formatHourlyRate(hourlyRate)
+        : text('Rate unavailable');
       const item = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'candidate-row';
       button.setAttribute(
         'aria-label',
-        'Priority rank ' + properties.priority_rank + ', ' + properties.sNomRue + ', ' +
-        properties.n_points + ' parking points, ' +
-        'heat class ' + properties.ClassesNB_ + ', priority score ' +
-        Number(properties.priority_score).toFixed(1) + ' out of 100, ' + rateLabel
+        text('Priority rank ') + properties.priority_rank + text(', ') + properties.sNomRue + text(', ') +
+        properties.n_points + text(' parking points, ') +
+        text('heat class ') + properties.ClassesNB_ + text(', priority score ') +
+        Number(properties.priority_score).toFixed(1) + text(' out of 100, ') + rateLabel
       );
 
       const address = document.createElement('span');
       address.className = 'candidate-address';
       address.textContent = '#' + properties.priority_rank + ' · ' +
-        (properties.sNomRue || 'Address unavailable');
+        (properties.sNomRue || text('Address unavailable'));
       const details = document.createElement('span');
       details.className = 'candidate-details';
-      details.textContent = 'Score ' + Number(properties.priority_score).toFixed(1) + '/100' +
-        ' · Heat class ' + properties.ClassesNB_ + ' · ' + properties.n_points +
-        ' parking points · ' + (Number.isFinite(temperature) ? temperature.toFixed(1) + ' °C' : 'Temperature unavailable') +
-        ' · ' + rateLabel;
+      details.textContent = text('Score ') + Number(properties.priority_score).toFixed(1) + '/100' +
+        text(' · Heat class ') + properties.ClassesNB_ + text(' · ') + properties.n_points +
+        text(' parking points') + text(' · ') + (Number.isFinite(temperature) ? temperature.toFixed(1) + ' °C' : text('Temperature unavailable')) +
+        text(' · ') + rateLabel;
       button.append(address, details);
 
       button.addEventListener('click', function () {
@@ -528,6 +551,7 @@ Promise.all([
     });
   }
 
+  // Filter map locations and refresh the status message and shortlist.
   function showFeatures(borough) {
     const selectedBorough = borough || boroughFilter.value;
     activeBorough = selectedBorough;
@@ -544,9 +568,9 @@ Promise.all([
     });
     refreshHeatGrid();
 
-    const boroughLabel = selectedBorough === 'all' ? 'all boroughs' : selectedBorough;
+    const boroughLabel = selectedBorough === 'all' ? text('all boroughs') : selectedBorough;
     document.getElementById('status').textContent =
-      filteredFeatures.length + ' clustered parking locations shown in ' + boroughLabel;
+      filteredFeatures.length + text(' clustered parking locations shown in ') + boroughLabel;
     renderShortlist(selectedBorough);
   }
   function selectBorough(borough) {
@@ -560,6 +584,7 @@ Promise.all([
     boroughSuggestions.replaceChildren();
   }
 
+  // Match typed borough names, show suggestions, and handle search submissions.
   boroughSearchInput.addEventListener('input', function () {
     const searchName = normalizeBorough(boroughSearchInput.value);
     boroughSuggestions.replaceChildren();
@@ -594,7 +619,7 @@ Promise.all([
     });
 
     if (!matchingBorough) {
-      document.getElementById('status').textContent = 'Borough not found, try again';
+      document.getElementById('status').textContent = text('Borough not found, try again');
       return;
     }
 
@@ -604,6 +629,7 @@ Promise.all([
   boroughFilter.addEventListener('change', function () {
     selectBorough(boroughFilter.value);
   });
+  // Update scores, marker colors, and ranked rows when the weights change.
   heatWeightSlider.addEventListener('input', function () {
     updatePriorityScores();
     addPriorityLegend();
@@ -621,12 +647,14 @@ Promise.all([
     renderShortlist(boroughFilter.value);
   });
   showFeatures();
+  // Add save buttons to parking popups so users can build a shortlist.
   rememberMarks(map, parkingLayer, {
     idField: 'sNomRue',
     nameField: 'sNomRue',
     showPanel: false
   }); // remember.js line
 
+  // Render saved places and provide a GeoJSON download for the user's shortlist.
   const savedPlaceCount = document.getElementById('saved-place-count');
   const savedPlaceList = document.getElementById('saved-place-list');
   const downloadSavedPlaces = document.getElementById('download-saved-places');
@@ -649,7 +677,7 @@ Promise.all([
 
     if (savedIds.length === 0) {
       const item = document.createElement('li');
-      item.textContent = 'No saved places yet.';
+      item.textContent = text('No saved places yet.');
       savedPlaceList.appendChild(item);
       return;
     }
@@ -658,7 +686,7 @@ Promise.all([
     heading.className = 'saved-place-heading';
     ['Place', 'Score', 'Heat class', 'Mean temp'].forEach(function (label) {
       const column = document.createElement('span');
-      column.textContent = label;
+      column.textContent = text(label);
       heading.appendChild(column);
     });
     savedPlaceList.appendChild(heading);
@@ -675,7 +703,7 @@ Promise.all([
       button.className = 'saved-place-row';
 
       const place = document.createElement('span');
-      place.textContent = feature.properties.sNomRue || 'Address unavailable';
+      place.textContent = feature.properties.sNomRue || text('Address unavailable');
       const score = document.createElement('span');
       const scoreValue = parseNumber(feature.properties.priority_score);
       score.textContent = Number.isFinite(scoreValue) ? scoreValue.toFixed(1) : '—';
@@ -706,7 +734,7 @@ Promise.all([
     const features = parkingData.features.filter(function (feature) {
       return savedIds.includes(String(feature.properties.sNomRue));
     });
-    const geojson = { // until 480, creates and downloads a GeoJSON file with the saved parking places
+    const geojson = {
       type: 'FeatureCollection',
       name: 'saved_parking_places',
       features: features
@@ -721,26 +749,59 @@ Promise.all([
     link.remove();
     URL.revokeObjectURL(url);
   });
-// refreshes the dashboard after changes
+  // Refresh the saved-place list after popup or cross-tab changes.
   window.addEventListener('geog464:marks-changed', renderSavedPlaces);
   window.addEventListener('storage', function (event) {
     if (event.key === favouritesKey) renderSavedPlaces();
   });
   renderSavedPlaces();
 
+  // Let users toggle the basemap, heat grid, and priority-ranked parking layer.
   L.control.layers(
-    { 'Street map': streets },
+    { [text('Street map')]: streets },
     {
-      'Urban heat grid (mean °C)': gridLayer,
-      'Priority-ranked parking locations': parkingLayer
+      [text('Urban heat grid (mean °C)')]: gridLayer,
+      [text('Priority-ranked parking locations')]: parkingLayer
     },
     { collapsed: false, position: 'bottomleft' }
   ).addTo(map);
 
   addTemperatureLegend();
   addPriorityLegend();
+  // Refresh visible labels after a language change and keep open popups visible.
+  window.addEventListener('site-language-changed', function () {
+    let openParkingLocation = null;
+    parkingLayer.eachLayer(function (layer) {
+      if (layer.isPopupOpen()) {
+        openParkingLocation = {
+          borough: layer.feature.properties.NOM,
+          lotId: layer.feature.properties.lot_id
+        };
+      }
+    });
+    const openGridPopup = gridLayer.getLayers().find(function (layer) {
+      return layer.isPopupOpen();
+    });
+    showFeatures();
+    addPriorityLegend();
+    renderSavedPlaces();
+    if (openParkingLocation) {
+      parkingLayer.eachLayer(function (layer) {
+        const properties = layer.feature.properties;
+        if (properties.NOM === openParkingLocation.borough &&
+            properties.lot_id === openParkingLocation.lotId) {
+          layer.openPopup();
+        }
+      });
+    }
+    if (openGridPopup) {
+      openGridPopup.closePopup();
+      openGridPopup.openPopup();
+    }
+  });
 }).catch(function (err) {
+  // Show an error in the map panel if either GeoJSON file fails to load.
   document.getElementById('status').textContent =
-    'Could not load the heat grid or priority-ranked parking locations. Open the console (F12) for details.';
+    text('Could not load the heat grid or priority-ranked parking locations. Open the console (F12) for details.');
   console.error(err);
 });
