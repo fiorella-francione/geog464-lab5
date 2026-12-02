@@ -623,7 +623,8 @@ Promise.all([
   showFeatures();
   rememberMarks(map, parkingLayer, {
     idField: 'sNomRue',
-    nameField: 'sNomRue'
+    nameField: 'sNomRue',
+    showPanel: false
   }); // remember.js line
 
   const savedPlaceCount = document.getElementById('saved-place-count');
@@ -733,7 +734,7 @@ Promise.all([
       'Urban heat grid (mean °C)': gridLayer,
       'Priority-ranked parking locations': parkingLayer
     },
-    { collapsed: false, position: 'topleft' }
+    { collapsed: false, position: 'bottomleft' }
   ).addTo(map);
 
   addTemperatureLegend();
