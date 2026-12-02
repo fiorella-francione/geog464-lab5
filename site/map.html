@@ -16,13 +16,21 @@
 </head>
 <body>
   <div class="page">
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="index.html">Home</a>
+      <a href="map.html" aria-current="page">Explore map</a>
+      <a href="about.html">About</a>
+      <a href="data.html">Data</a>
+    </nav>
     <header class="page-header">
       <div>
         <p class="eyebrow">MONTREAL</p>
         <h1>Parking to Green</h1>
         <p class="lede">An interactive map of municipal off-street parking locations, ranked by heat exposure to support preliminary greening decisions.</p>
-        <a class="header-cta" href="#borough-search">Choose a borough <span aria-hidden="true">↓</span></a>
       </div>
+    </header>
+    <div class="map-column">
+      <div id="map"></div>
       <details class="saved-places" id="saved-places">
         <summary>My places <span id="saved-place-count">0</span></summary>
         <ul id="saved-place-list" class="saved-place-list" aria-live="polite">
@@ -32,17 +40,9 @@
           Download saved places (GeoJSON)
         </button>
       </details>
-    </header>
-    <nav class="site-nav" aria-label="Main navigation">
-      <a href="index.html">Home</a>
-      <a href="map.html" aria-current="page">Explore map</a>
-      <a href="about.html">About</a>
-      <a href="data.html">Data</a>
-    </nav>
-    <div id="map"></div>
+    </div>
     <main class="story">
       <section class="explore-panel" aria-labelledby="explore-locations-title">
-        <h2 id="explore-locations-title">Explore locations</h2>
         <p class="explore-note">Choose a borough to focus the map and shortlist. Click a P marker to view details and save a place.</p>
         <form id="borough-search" class="explore-control">
           <label for="borough-search-input">Search borough:</label>
@@ -54,8 +54,7 @@
         </form>
 
         <div class="explore-control">
-          <label for="borough-filter">Show borough:</label>
-          <select id="borough-filter">
+          <select id="borough-filter" aria-label="Show borough">
             <option value="all">All Boroughs</option>
             <option value="Le Plateau-Mont-Royal">Le Plateau-Mont-Royal</option>
             <option value="Outremont">Outremont</option>
@@ -85,23 +84,28 @@
             </span>
           </span>
         </h2>
-        <div class="weight-control" role="group" aria-labelledby="weight-control-title">
-          <h3 id="weight-control-title">Adjust priority weighting</h3>
-          <label class="weight-slider-label" for="heat-weight-slider">
-            <span>Heat percentile</span>
-            <output id="heat-weight-output" for="heat-weight-slider" aria-live="polite">70%</output>
-          </label>
-          <input id="heat-weight-slider" type="range" min="0" max="100" step="1" value="70" aria-describedby="weight-guidance" />
-          <div class="weight-size-value">
-            <span>Size percentile</span>
-            <output id="size-weight-output" aria-live="polite">30%</output>
+        <details class="weight-control">
+          <summary id="weight-control-title">Adjust priority weighting</summary>
+          <div role="group" aria-labelledby="weight-control-title">
+            <label class="weight-slider-label" for="heat-weight-slider">
+              <span>Heat percentile</span>
+              <output id="heat-weight-output" for="heat-weight-slider" aria-live="polite">70%</output>
+            </label>
+            <input id="heat-weight-slider" type="range" min="0" max="100" step="1" value="70" aria-describedby="weight-guidance" />
+            <div class="weight-size-value">
+              <span>Size percentile</span>
+              <output id="size-weight-output" aria-live="polite">30%</output>
+            </div>
+            <p id="weight-guidance" class="weight-guidance">Recommended: 70% heat / 30% size. Adjusting heat automatically updates size so weights always total 100%.</p>
           </div>
-          <p id="weight-guidance" class="weight-guidance">Recommended: 70% heat / 30% size. Adjusting heat automatically updates size so weights always total 100%.</p>
-        </div>
+        </details>
         <p id="candidate-instructions" class="shortlist-note" hidden>
           For this borough, the first lots listed have the highest priority. Click one to zoom to it on the map and open its popup.
         </p>
-        <div id="priority-legend" class="priority-legend" aria-label="Priority score legend"></div>
+        <details class="priority-legend-disclosure">
+          <summary>Priority score legend</summary>
+          <div id="priority-legend" class="priority-legend" aria-label="Priority score legend"></div>
+        </details>
         <ol id="candidate-list" class="candidate-list" aria-live="polite">
           <li>Loading candidates...</li>
         </ol>
