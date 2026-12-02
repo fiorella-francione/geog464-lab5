@@ -91,6 +91,6 @@ also fixed: the urban heat grid colors (now a blue-red gradient)
 
 ## What my map remembers:
 - Using remember.js, I added a feature that allows the user to favorite parking lots into "My places". This suits the audience of borough planners who have to shortlist and rank parking lots to find the best potential candidates to convert into green space.
-- The saved places are kept on the user's browser. A "download places" button also allows the user to download the saved points as a GeoJSON on their own device.
+- The shortlist and export saves to the user's own device.
 - When a user saves a point, it changes the button from "Save to My places" to "Saved (remove)" in the popup, the same button allows the user to remove the point from favorites.
 - remember.js does the work, index.html add its to the map. lines 124-137 in remember.js adds a parking lot and updates in the saved places panel.
