@@ -65,7 +65,9 @@ function rememberView(map) {
 }
 
 // ---------- 2. Favourites or progress ----------
+// The reader can mark features from your data, and the marks survive a reload
 function rememberMarks(map, layer, options) {
+  const text = window.siteText || (value => value);
   const o = Object.assign({
     idField: "name",
     nameField: null,
@@ -81,6 +83,7 @@ function rememberMarks(map, layer, options) {
   if (!Array.isArray(marked)) marked = [];
 
   // Find every feature in the layer, by its id.
+  // This is so we can show a list of what the reader marked, and zoom to it when they click it.
   const byId = {};
   layer.eachLayer((f) => {
     const p = (f.feature && f.feature.properties) || {};
@@ -112,12 +115,17 @@ function rememberMarks(map, layer, options) {
     if (!panel) return;
     panel.textContent = "";
     const h = document.createElement("strong");
-    h.textContent = o.title || (progress ? "Progress" : "My places");
+    h.textContent = o.title || (progress ? text("Progress") : text("My places"));
     const status = document.createElement("div");
     status.setAttribute("role", "status");
     status.style.margin = "4px 0";
-    status.textContent = progress ? (marked.length + " of " + total + " visited")
-                                  : (marked.length ? marked.length + " saved" : "Open a place and press Save to add it here");
+    status.textContent = progress
+      ? (window.siteLanguage && window.siteLanguage() === "fr"
+        ? marked.length + " sur " + total + " visités"
+        : marked.length + " of " + total + " visited")
+      : (marked.length
+        ? marked.length + " " + text("saved")
+        : text("Open a place and press Save to add it here"));
     const ul = document.createElement("ul");
     ul.style.cssText = "margin:0;padding:0;list-style:none";
     for (const id of marked) {
@@ -142,7 +150,7 @@ function rememberMarks(map, layer, options) {
   function toggle(id) {
     const before = marked;
     marked = marked.includes(id) ? marked.filter((x) => x !== id) : marked.concat([id]);
-    if (!geog464Save(key, marked)) { marked = before; alertBox("This browser would not save it (private window?)"); }
+    if (!geog464Save(key, marked)) { marked = before; alertBox(text("This browser would not save it (private window?)")); }
     else window.dispatchEvent(new CustomEvent("geog464:marks-changed"));
     drawPanel();
   }
@@ -165,7 +173,9 @@ function rememberMarks(map, layer, options) {
     btn.type = "button"; btn.className = "geog464-mark-btn"; btn.style.cssText = "display:block;margin-top:6px;cursor:pointer";
     const set = () => {
       const on = marked.includes(String(id));
-      btn.textContent = progress ? (on ? "Visited (undo)" : "Mark as visited") : (on ? "Saved (remove)" : "Save to " + (o.title || "My places"));
+      btn.textContent = progress
+        ? (on ? text("Visited (undo)") : text("Mark as visited"))
+        : (on ? text("Saved (remove)") : text("Save to ") + (o.title || text("My places")));
     };
     btn.addEventListener("click", () => { toggle(String(id)); set(); });
     set();
@@ -173,5 +183,21 @@ function rememberMarks(map, layer, options) {
   });
 
   drawPanel();
+  window.addEventListener("site-language-changed", () => {
+    drawPanel();
+    layer.eachLayer((featureLayer) => {
+      const popup = featureLayer.getPopup();
+      const popupElement = popup && popup.getElement();
+      const button = popupElement && popupElement.querySelector(".geog464-mark-btn");
+      if (!button) return;
+      const properties = (featureLayer.feature && featureLayer.feature.properties) || {};
+      const id = properties[o.idField];
+      if (id === undefined || id === null) return;
+      const on = marked.includes(String(id));
+      button.textContent = progress
+        ? (on ? text("Visited (undo)") : text("Mark as visited"))
+        : (on ? text("Saved (remove)") : text("Save to ") + (o.title || text("My places")));
+    });
+  });
   return { get marked() { return marked.slice(); }, total };   // handy for testing
 }
